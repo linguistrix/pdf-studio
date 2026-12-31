@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>PDF Studio — Local, Zero-Install PDF Workspace</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- 100% local UMD builds: zero network requests, works completely offline on file:// -->
+  <script src="lib/pdf.min.js"></script>
+  <script src="lib/pdf.worker.min.js"></script>
+  <script src="lib/pdf-lib.min.js"></script>
+  <script src="lib/jszip.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Primary Toolbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          <div>
+            <span class="brand-name">PDF Studio</span>
+            <span class="brand-tag">100% Local · Offline</span>
+          </div>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <label class="btn btn-primary" for="fileInput" title="Add PDF files or PNG/JPG images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add PDFs / Images
+        </label>
+        <input id="fileInput" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden />
+
+        <button class="btn btn-ghost" id="btnAddBlank" title="Insert a blank page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+          Blank Page
+        </button>
+
+        <div class="divider-v"></div>
+
+        <button class="btn btn-icon" id="btnUndo" title="Undo (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button class="btn btn-icon" id="btnRedo" title="Redo (Ctrl+Y)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn btn-ghost" id="btnAlternateMix" title="Interleave pages from two PDFs (like duplex scanning)" disabled>
+          Alternate Mix
+        </button>
+        <button class="btn btn-ghost" id="btnWatermark" title="Add watermark or page numbers" disabled>
+          Watermark / #
+          <span class="badge-dot" id="watermarkDot" hidden></span>
+        </button>
+        <button class="btn btn-ghost" id="btnMetadata" title="Edit or strip PDF metadata" disabled>
+          Metadata
+        </button>
+        <button class="btn btn-ghost" id="btnExportImages" title="Export pages as PNG/JPG" disabled>
+          To Images
+        </button>
+        <button class="btn btn-ghost" id="btnSplit" title="Split into multiple PDFs" disabled>
+          Split
+        </button>
+        <button class="btn btn-accent" id="btnExportPdf" title="Download merged PDF" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF
+        </button>
+        <button class="btn btn-icon" id="btnThemeToggle" title="Theme: Auto (follows system)">
+          <span id="themeIcon" aria-hidden="true">◐</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Secondary Action Bar (Selection & Page Controls) -->
+    <div class="subbar" id="subbar" hidden>
+      <div class="subbar-left">
+        <span class="stat-pill" id="pageCountLabel">0 pages</span>
+        <span class="stat-pill stat-accent" id="selectedCountLabel" hidden>0 selected</span>
+
+        <div class="btn-group">
+          <button class="btn btn-sm" id="btnSelectAll">All</button>
+          <button class="btn btn-sm" id="btnSelectOdd">Odd</button>
+          <button class="btn btn-sm" id="btnSelectEven">Even</button>
+          <button class="btn btn-sm" id="btnSelectInvert">Invert</button>
+          <button class="btn btn-sm" id="btnSelectNone">None</button>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <div class="btn-group" id="selectionActions">
+          <button class="btn btn-sm" id="btnRotateLeft" title="Rotate selected left 90°">↺ Rotate L</button>
+          <button class="btn btn-sm" id="btnRotateRight" title="Rotate selected right 90°">↻ Rotate R</button>
+          <button class="btn btn-sm" id="btnDuplicate" title="Duplicate selected pages">Duplicate</button>
+          <button class="btn btn-sm" id="btnReverse" title="Reverse order of selected (or all) pages">Reverse Order</button>
+          <button class="btn btn-sm btn-danger-text" id="btnDelete" title="Delete selected pages (Del)">Delete</button>
+        </div>
+      </div>
+
+      <div class="subbar-right">
+        <label class="zoom-control" title="Thumbnail size">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="range" id="zoomSlider" min="130" max="300" value="185" />
+        </label>
+        <button class="btn btn-sm btn-danger-text" id="btnClearAll" title="Clear workspace">Clear All</button>
+      </div>
+    </div>
+
+    <!-- Loaded Source Files Strip -->
+    <div class="sources-bar" id="sourcesBar" hidden></div>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Empty Dropzone -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-card">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2>Drop PDFs or Images here</h2>
+          <p>Merge, visually reorder, split, rotate, watermark, number, sign, and convert pages. Everything runs locally in your browser—files never leave your computer.</p>
+          <div class="empty-actions">
+            <label class="btn btn-primary btn-lg" for="fileInput">Choose Files</label>
+            <button class="btn btn-ghost btn-lg" id="btnEmptyBlank">Start with Blank Page</button>
+          </div>
+          <div class="feature-chips">
+            <span>Drag & Drop Reorder</span>
+            <span>Split to ZIP</span>
+            <span>Alternate Mix</span>
+            <span>PDF ↔ PNG/JPG</span>
+            <span>Sign & Stamp</span>
+            <span>Watermarks & Page #</span>
+            <span>Metadata Stripper</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page Thumbnail Grid -->
+      <div class="page-grid" id="pageGrid" hidden></div>
+
+      <!-- Full-window Drag Overlay -->
+      <div class="drag-overlay" id="dragOverlay" hidden>
+        <div class="drag-overlay-box">
+          <p>Drop PDFs or Images to add them to the workspace</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: Page Preview & Signature/Stamp Placement -->
+  <div class="modal-backdrop" id="previewModal" hidden>
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 id="previewTitle">Page Preview</h3>
+          <span class="muted" id="previewSubtitle"></span>
+        </div>
+        <div class="modal-header-actions">
+          <button class="btn btn-sm" id="btnPreviewPrev">← Prev</button>
+          <button class="btn btn-sm" id="btnPreviewNext">Next →</button>
+          <button class="btn btn-sm btn-primary" id="btnOpenSignDrawer">✎ Add Signature / Text</button>
+          <button class="btn btn-icon" data-close-modal="previewModal" title="Close">✕</button>
+        </div>
+      </div>
+      <div class="modal-body preview-layout">
+        <div class="preview-stage" id="previewStage">
+          <div class="preview-canvas-wrap" id="previewCanvasWrap">
+            <canvas id="previewCanvas"></canvas>
+            <div class="stamp-layer" id="stampLayer"></div>
+          </div>
+        </div>
+
+        <!-- Optional Sign/Stamp Sidebar -->
+        <aside class="sign-panel" id="signPanel" hidden>
+          <h4>Sign or Stamp Page</h4>
+          <div class="tab-row">
+            <button class="tab-btn active" data-sign-tab="draw">Draw</button>
+            <button class="tab-btn" data-sign-tab="text">Text Stamp</button>
+            <button class="tab-btn" data-sign-tab="image">Image</button>
+          </div>
+
+          <div class="sign-tab-body" id="signTabDraw">
+            <canvas id="sigPad" width="260" height="120"></canvas>
+            <div class="row-between">
+              <div class="color-dots">
+                <button class="color-dot active" data-sig-color="#111827" style="background:#111827" title="Black"></button>
+                <button class="color-dot" data-sig-color="#1d4ed8" style="background:#1d4ed8" title="Blue ink"></button>
+                <button class="color-dot" data-sig-color="#b91c1c" style="background:#b91c1c" title="Red ink"></button>
+              </div>
+              <button class="btn btn-sm" id="btnClearSigPad">Clear</button>
+            </div>
+            <button class="btn btn-primary btn-full" id="btnPlaceDrawnSig">Place Signature on Page</button>
+          </div>
+
+          <div class="sign-tab-body" id="signTabText" hidden>
+            <label class="field">
+              <span>Stamp text</span>
+              <input type="text" id="textStampInput" placeholder="e.g. APPROVED, 2026-12-30" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Color</span>
+                <input type="color" id="textStampColor" value="#111827" />
+              </label>
+              <label class="field">
+                <span>Size (pt)</span>
+                <input type="number" id="textStampSize" value="18" min="8" max="72" />
+              </label>
+            </div>
+            <button class="btn btn-primary btn-full" id="btnPlaceTextStamp">Place Text on Page</button>
+          </div>
+
+          <div class="sign-tab-body" id="signTabImage" hidden>
+            <p class="muted small">Upload a transparent PNG signature or stamp image.</p>
+            <label class="btn btn-ghost btn-full" for="stampImageInput">Choose PNG / JPG</label>
+            <input type="file" id="stampImageInput" accept="image/png,image/jpeg" hidden />
+          </div>
+
+          <div class="divider-h"></div>
+          <p class="muted small">Tip: Drag placed items to move them, drag the bottom-right corner to resize, or click ✕ to remove.</p>
+          <button class="btn btn-sm btn-danger-text" id="btnClearPageStamps">Clear Stamps on This Page</button>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Split PDF -->
+  <div class="modal-backdrop" id="splitModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Split PDF</h3>
+        <button class="btn btn-icon" data-close-modal="splitModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="radio-stack">
+          <label class="radio-card">
+            <input type="radio" name="splitMode" value="every" checked />
+            <div>
+              <strong>Split every N pages</strong>
+              <p class="muted small">Creates equal chunks and bundles them into a ZIP.</p>
+              <input type="number" id="splitEveryN" value="1" min="1" class="inline-input" /> <span class="small">page(s) per file</span>
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="splitMode" value="ranges" />
+            <div>
+              <strong>Custom page ranges</strong>
+              <p class="muted small">Comma-separated ranges, e.g. <code>1-3, 4-6, 7-end</code></p>
+              <input type="text" id="splitRanges" placeholder="1-3, 4-end" class="full-input" />
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="splitMode" value="selected" />
+            <div>
+              <strong>Extract selected pages only</strong>
+              <p class="muted small">Downloads a single PDF containing only your currently selected pages.</p>
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="splitModal">Cancel</button>
+        <button class="btn btn-accent" id="btnRunSplit">Split & Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Watermark & Page Numbers -->
+  <div class="modal-backdrop" id="watermarkModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Watermark & Page Numbers</h3>
+        <button class="btn btn-icon" data-close-modal="watermarkModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="form-section">
+          <label class="toggle-row">
+            <input type="checkbox" id="wmEnabled" />
+            <strong>Add Text Watermark</strong>
+          </label>
+          <div class="form-grid" id="wmFields">
+            <label class="field span-2">
+              <span>Watermark Text</span>
+              <input type="text" id="wmText" value="CONFIDENTIAL" placeholder="e.g. DRAFT, CONFIDENTIAL" />
+            </label>
+            <label class="field">
+              <span>Font Size</span>
+              <input type="number" id="wmSize" value="54" min="12" max="140" />
+            </label>
+            <label class="field">
+              <span>Opacity (0.05 – 1)</span>
+              <input type="number" id="wmOpacity" value="0.22" min="0.05" max="1" step="0.05" />
+            </label>
+            <label class="field">
+              <span>Rotation (deg)</span>
+              <input type="number" id="wmRotation" value="45" min="-90" max="90" />
+            </label>
+            <label class="field">
+              <span>Color</span>
+              <input type="color" id="wmColor" value="#dc2626" />
+            </label>
+          </div>
+        </section>
+
+        <div class="divider-h"></div>
+
+        <section class="form-section">
+          <label class="toggle-row">
+            <input type="checkbox" id="pnEnabled" />
+            <strong>Add Page Numbers</strong>
+          </label>
+          <div class="form-grid" id="pnFields">
+            <label class="field">
+              <span>Format</span>
+              <select id="pnFormat">
+                <option value="{n} / {total}">1 / 10</option>
+                <option value="Page {n} of {total}">Page 1 of 10</option>
+                <option value="{n}">1</option>
+                <option value="- {n} -">- 1 -</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Position</span>
+              <select id="pnPosition">
+                <option value="bottom-center">Bottom Center</option>
+                <option value="bottom-right">Bottom Right</option>
+                <option value="bottom-left">Bottom Left</option>
+                <option value="top-right">Top Right</option>
+                <option value="top-center">Top Center</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Start Number</span>
+              <input type="number" id="pnStart" value="1" min="0" />
+            </label>
+            <label class="field">
+              <span>Font Size</span>
+              <input type="number" id="pnSize" value="11" min="7" max="28" />
+            </label>
+          </div>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="watermarkModal">Close</button>
+        <button class="btn btn-primary" id="btnSaveWatermark">Apply to Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Export Images -->
+  <div class="modal-backdrop" id="imagesModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Export Pages to Images</h3>
+        <button class="btn btn-icon" data-close-modal="imagesModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="field">
+            <span>Scope</span>
+            <select id="imgScope">
+              <option value="all">All pages</option>
+              <option value="selected">Selected pages only</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Format</span>
+            <select id="imgFormat">
+              <option value="png">PNG (Lossless)</option>
+              <option value="jpeg">JPG (Smaller)</option>
+            </select>
+          </label>
+          <label class="field span-2">
+            <span>Resolution Scale</span>
+            <select id="imgScale">
+              <option value="1.5">Standard (~110 DPI)</option>
+              <option value="2" selected>High (~150 DPI)</option>
+              <option value="3">Print (~220 DPI)</option>
+            </select>
+          </label>
+        </div>
+        <p class="muted small" style="margin-top:10px">Single page downloads directly; multiple pages bundle cleanly into a ZIP archive.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="imagesModal">Cancel</button>
+        <button class="btn btn-accent" id="btnRunExportImages">Export Images</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Alternate Mix (PDFsam classic) -->
+  <div class="modal-backdrop" id="mixModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Alternate Mix (Interleave)</h3>
+        <button class="btn btn-icon" data-close-modal="mixModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted small" style="margin-bottom:12px">Interleave pages from two loaded files—ideal for combining front-side and back-side scans.</p>
+        <div class="form-grid">
+          <label class="field span-2">
+            <span>File A (Odd pages)</span>
+            <select id="mixFileA"></select>
+          </label>
+          <label class="field span-2">
+            <span>File B (Even pages)</span>
+            <select id="mixFileB"></select>
+          </label>
+          <label class="toggle-row span-2">
+            <input type="checkbox" id="mixReverseB" checked />
+            <span>Reverse File B order (typical for back-side stack)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="mixModal">Cancel</button>
+        <button class="btn btn-primary" id="btnRunMix">Apply Interleave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Metadata -->
+  <div class="modal-backdrop" id="metadataModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>PDF Metadata</h3>
+        <button class="btn btn-icon" data-close-modal="metadataModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="field span-2">
+            <span>Output Filename</span>
+            <input type="text" id="metaFilename" value="merged.pdf" />
+          </label>
+          <label class="field span-2">
+            <span>Title</span>
+            <input type="text" id="metaTitle" placeholder="(empty)" />
+          </label>
+          <label class="field">
+            <span>Author</span>
+            <input type="text" id="metaAuthor" placeholder="(empty)" />
+          </label>
+          <label class="field">
+            <span>Subject</span>
+            <input type="text" id="metaSubject" placeholder="(empty)" />
+          </label>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
+          <label class="toggle-row">
+            <input type="checkbox" id="metaStripMode" />
+            <span><strong>Strip all metadata on export</strong> (removes Producer, timestamps/timezone, XMP &amp; app data)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="metaStripAnnots" />
+            <span>Also strip page annotations, comments &amp; clickable links (<code>/Annots</code>)</span>
+          </label>
+          <div>
+            <button class="btn btn-sm btn-danger-text" id="btnStripMetadata">Enable Full Privacy Strip &amp; Clear Fields</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="metadataModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Progress Notification -->
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
