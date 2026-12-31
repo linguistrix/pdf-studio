@@ -1570,6 +1570,27 @@
     if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
   });
 
+  // Mobile Tools dropdown menu
+  const btnToolsMenu = $('btnToolsMenu');
+  const toolsMenu = $('toolsMenu');
+  if (btnToolsMenu && toolsMenu) {
+    const closeToolsMenu = () => {
+      toolsMenu.classList.remove('open');
+      btnToolsMenu.setAttribute('aria-expanded', 'false');
+    };
+    btnToolsMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = toolsMenu.classList.toggle('open');
+      btnToolsMenu.setAttribute('aria-expanded', String(isOpen));
+    });
+    toolsMenu.addEventListener('click', (e) => {
+      if (e.target.closest('button')) closeToolsMenu();
+    });
+    document.addEventListener('click', (e) => {
+      if (!toolsMenu.contains(e.target) && e.target !== btnToolsMenu) closeToolsMenu();
+    });
+  }
+
   // --- Inputs & Shortcuts ---
   el.fileInput.onchange = (e) => { handleFiles(e.target.files); e.target.value = ''; };
   el.btnAddBlank.onclick = addBlankPage;

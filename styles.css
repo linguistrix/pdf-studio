@@ -195,11 +195,13 @@ h1, h2, h3, h4, .brand-name {
 .topbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 18px;
+  gap: 8px;
+  padding: 8px 14px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-wrap: nowrap;
+  position: relative;
+  z-index: 40;
 }
 
 .topbar-main {
@@ -215,25 +217,27 @@ h1, h2, h3, h4, .brand-name {
   order: 2;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
-  margin-left: 6px;
+  margin-left: 4px;
 }
 .topbar-tools::-webkit-scrollbar { display: none; }
-.topbar-tools .btn { white-space: nowrap; flex-shrink: 0; }
-.topbar-tools .divider-v { flex-shrink: 0; }
+.topbar-tools .btn { white-space: nowrap; flex-shrink: 0; padding: 6px 8px; }
+.topbar-tools .divider-v { flex-shrink: 0; margin: 0 3px; }
 
 .topbar-primary-actions {
   order: 3;
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
+.tools-menu-btn { display: none; }
+.menu-only-label { display: none; }
 .label-short { display: none; }
 
 .brand {
@@ -830,32 +834,62 @@ input[type="checkbox"], input[type="radio"] {
 
 @media (max-width: 900px) {
   .topbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 10px 12px;
+    padding: 8px 12px;
   }
   .topbar-main {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
+    width: 100%;
   }
   .topbar-primary-actions {
     margin-left: 0;
-  }
-  .topbar-tools {
-    margin-left: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
     gap: 6px;
   }
-  .topbar-tools::-webkit-scrollbar { display: none; }
-  .topbar-tools .btn { white-space: nowrap; flex-shrink: 0; }
-  .topbar-tools .divider-v { flex-shrink: 0; }
+  .tools-menu-btn {
+    display: inline-flex;
+  }
+  .topbar-tools {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 12px;
+    width: 220px;
+    margin-left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    overflow: visible;
+    z-index: 60;
+  }
+  .topbar-tools.open {
+    display: flex;
+  }
+  .topbar-tools .btn {
+    justify-content: flex-start;
+    padding: 9px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    width: 100%;
+  }
+  .topbar-tools .btn:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+  .topbar-tools .divider-v {
+    width: 100%;
+    height: 1px;
+    margin: 4px 0;
+  }
+  .menu-only-label {
+    display: inline;
+  }
 
   .subbar {
     flex-wrap: nowrap;
