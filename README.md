@@ -20,3 +20,8 @@ A 100% client-side, air-gapped PDF workspace that runs directly in your browser 
 
 ## Usage
 Double-click `index.html` locally in Chrome or Edge, or host the folder statically (e.g., GitHub Pages).
+
+## Credits
+- **Created by:** [Antigravity](https://antigravity.google) (Google DeepMind) with [@linguistrix](https://github.com/linguistrix)
+- **Built on:** [PDF.js](https://mozilla.github.io/pdf.js/), [pdf-lib](https://pdf-lib.js.org/), and [JSZip](https://stuk.github.io/jszip/)
+
