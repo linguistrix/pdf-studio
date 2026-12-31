@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>PDF Studio — Local, Zero-Install PDF Workspace</title>
   <link rel="stylesheet" href="styles.css" />
@@ -16,7 +16,7 @@
   <div class="app-shell">
     <!-- Top Header / Primary Toolbar -->
     <header class="topbar">
-      <div class="topbar-left">
+      <div class="topbar-main">
         <div class="brand">
           <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -30,14 +30,27 @@
           </div>
         </div>
 
-        <div class="divider-v"></div>
+        <div class="topbar-primary-actions">
+          <label class="btn btn-primary" for="fileInput" title="Add PDF files or PNG/JPG images">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="label-full">Add PDFs / Images</span>
+            <span class="label-short">Add</span>
+          </label>
+          <input id="fileInput" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden />
 
-        <label class="btn btn-primary" for="fileInput" title="Add PDF files or PNG/JPG images">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Add PDFs / Images
-        </label>
-        <input id="fileInput" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden />
+          <button class="btn btn-accent" id="btnExportPdf" title="Download merged PDF" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="label-full">Export PDF</span>
+            <span class="label-short">Export</span>
+          </button>
 
+          <button class="btn btn-icon" id="btnThemeToggle" title="Theme: Auto (follows system)">
+            <span id="themeIcon" aria-hidden="true">◐</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-tools">
         <button class="btn btn-ghost" id="btnAddBlank" title="Insert a blank page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
           Blank Page
@@ -51,9 +64,9 @@
         <button class="btn btn-icon" id="btnRedo" title="Redo (Ctrl+Y)" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
         </button>
-      </div>
 
-      <div class="topbar-right">
+        <div class="divider-v"></div>
+
         <button class="btn btn-ghost" id="btnAlternateMix" title="Interleave pages from two PDFs (like duplex scanning)" disabled>
           Alternate Mix
         </button>
@@ -69,13 +82,6 @@
         </button>
         <button class="btn btn-ghost" id="btnSplit" title="Split into multiple PDFs" disabled>
           Split
-        </button>
-        <button class="btn btn-accent" id="btnExportPdf" title="Download merged PDF" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Export PDF
-        </button>
-        <button class="btn btn-icon" id="btnThemeToggle" title="Theme: Auto (follows system)">
-          <span id="themeIcon" aria-hidden="true">◐</span>
         </button>
       </div>
     </header>

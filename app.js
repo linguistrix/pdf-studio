@@ -580,7 +580,53 @@
       pageSource.append(dot, document.createTextNode(src.name));
       meta.append(pageNum, pageSource);
 
-      card.append(thumbWrap, meta);
+      // Touch/mobile action bar (reorder left/right, preview, rotate, delete)
+      const touchBar = document.createElement('div');
+      touchBar.className = 'card-touch-bar';
+      const touchSpecs = [
+        { act: 'left', label: '←', title: 'Move earlier', disabled: idx === 0 },
+        { act: 'right', label: '→', title: 'Move later', disabled: idx === state.pages.length - 1 },
+        { act: 'preview', label: '🔍', title: 'Preview / Sign' },
+        { act: 'rotate', label: '↻', title: 'Rotate 90°' },
+        { act: 'delete', label: '✕', title: 'Delete', cls: 'danger' }
+      ];
+      touchSpecs.forEach(sp => {
+        const btn = document.createElement('button');
+        btn.className = 'card-touch-btn' + (sp.cls ? ` ${sp.cls}` : '');
+        btn.dataset.act = sp.act;
+        btn.title = sp.title;
+        btn.textContent = sp.label;
+        if (sp.disabled) btn.disabled = true;
+        touchBar.appendChild(btn);
+      });
+      touchBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn || btn.disabled) return;
+        e.stopPropagation();
+        const act = btn.dataset.act;
+        if (act === 'left' && idx > 0) {
+          pushHistory();
+          [state.pages[idx - 1], state.pages[idx]] = [state.pages[idx], state.pages[idx - 1]];
+          renderAll();
+        } else if (act === 'right' && idx < state.pages.length - 1) {
+          pushHistory();
+          [state.pages[idx], state.pages[idx + 1]] = [state.pages[idx + 1], state.pages[idx]];
+          renderAll();
+        } else if (act === 'preview') {
+          openPreview(idx);
+        } else if (act === 'rotate') {
+          pushHistory();
+          pageObj.rotation = (pageObj.rotation + 90) % 360;
+          renderAll();
+        } else if (act === 'delete') {
+          pushHistory();
+          state.selected.delete(pageObj.uid);
+          state.pages.splice(idx, 1);
+          renderAll();
+        }
+      });
+
+      card.append(thumbWrap, meta, touchBar);
 
       // Selection Click
       card.addEventListener('click', (e) => {
@@ -851,10 +897,11 @@
       resizer.className = 'stamp-resize';
       box.appendChild(resizer);
 
-      // Drag to move
-      box.addEventListener('mousedown', (e) => {
+      // Drag to move (Pointer Events: works with mouse, touch, and stylus)
+      box.addEventListener('pointerdown', (e) => {
         if (e.target === resizer || e.target === delBtn) return;
         e.preventDefault();
+        box.setPointerCapture?.(e.pointerId);
         const rect = el.stampLayer.getBoundingClientRect();
         const startX = e.clientX, startY = e.clientY;
         const origX = st.xPct, origY = st.yPct;
@@ -866,17 +913,20 @@
           box.style.top = `${st.yPct * 100}%`;
         };
         const onUp = () => {
-          window.removeEventListener('mousemove', onMove);
-          window.removeEventListener('mouseup', onUp);
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
         };
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', onUp);
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
 
-      // Drag corner to resize
-      resizer.addEventListener('mousedown', (e) => {
+      // Drag corner to resize (Pointer Events)
+      resizer.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        resizer.setPointerCapture?.(e.pointerId);
         const rect = el.stampLayer.getBoundingClientRect();
         const startX = e.clientX, startY = e.clientY;
         const origW = st.wPct, origH = st.hPct;
@@ -888,11 +938,13 @@
           box.style.height = `${st.hPct * 100}%`;
         };
         const onUp = () => {
-          window.removeEventListener('mousemove', onMove);
-          window.removeEventListener('mouseup', onUp);
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
         };
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', onUp);
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
 
       el.stampLayer.appendChild(box);
@@ -903,7 +955,7 @@
   el.btnPreviewNext.onclick = () => { if (state.previewIdx < state.pages.length - 1) { state.previewIdx++; renderPreviewPage(); } };
   el.btnOpenSignDrawer.onclick = () => { el.signPanel.hidden = !el.signPanel.hidden; };
 
-  // Signature Pad Drawing
+  // Signature Pad Drawing (Pointer Events: mouse, touch, and stylus)
   let sigDrawing = false;
   let sigColor = '#111827';
   const sigCtx = el.sigPad.getContext('2d');
@@ -918,20 +970,25 @@
       y: (e.clientY - r.top) * (el.sigPad.height / r.height)
     };
   }
-  el.sigPad.addEventListener('mousedown', (e) => {
+  el.sigPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    el.sigPad.setPointerCapture?.(e.pointerId);
     sigDrawing = true;
     const p = getSigPos(e);
     sigCtx.strokeStyle = sigColor;
     sigCtx.beginPath();
     sigCtx.moveTo(p.x, p.y);
   });
-  window.addEventListener('mousemove', (e) => {
+  el.sigPad.addEventListener('pointermove', (e) => {
     if (!sigDrawing) return;
+    e.preventDefault();
     const p = getSigPos(e);
     sigCtx.lineTo(p.x, p.y);
     sigCtx.stroke();
   });
-  window.addEventListener('mouseup', () => { sigDrawing = false; });
+  const stopSig = () => { sigDrawing = false; };
+  el.sigPad.addEventListener('pointerup', stopSig);
+  el.sigPad.addEventListener('pointercancel', stopSig);
 
   document.querySelectorAll('.color-dot').forEach(dot => {
     dot.onclick = () => {
