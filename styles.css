@@ -425,14 +425,25 @@ h1, h2, h3, h4, .brand-name {
 .empty-card h2 { margin: 0 0 8px; font-size: 20px; }
 .empty-card p { margin: 0 0 22px; color: var(--muted); line-height: 1.5; }
 .empty-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
-.feature-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.feature-chips span {
-  font-size: 11px;
+.feature-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 0;
+  font-size: 12px;
   color: var(--muted);
-  background: var(--surface-2);
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
+  opacity: 0.85;
+  line-height: 1.6;
+}
+.feature-chips span::after {
+  content: "·";
+  margin: 0 7px;
+  opacity: 0.55;
+}
+.feature-chips span:last-child::after {
+  content: "";
+  margin: 0;
 }
 
 /* Page Grid */
